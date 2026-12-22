@@ -6,7 +6,7 @@ Open `index.html` in Safari on the iPad. On a computer, a mouse stands in for th
 
 | Input | Action |
 |---|---|
-| Pencil drag | Draws a straight wall |
+| Pencil drag | Draws a straight wall in 15 degree steps |
 | Pencil hover | Previews where the wall will start |
 | Tap a wall or its length | Sets an exact length, or flips the outside face |
 | One finger | Pans |

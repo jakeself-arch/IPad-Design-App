@@ -55,6 +55,33 @@ test('a stroke squares up to an angled wall it starts from', () => {
   const [a, b] = ends(m, last(m));
   near((b.x - a.x) * p.x + (b.y - a.y) * p.y, 0, 'dot');
 });
+const angleOf = (m, w) => { const [a, b] = ends(m, w); return Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI; };
+const aim = (deg, r = 200) => [r * Math.cos(deg * Math.PI / 180), r * Math.sin(deg * Math.PI / 180)];
+test('strokes snap to the nearest 15 degrees all the way around', () => {
+  for (let deg = -172; deg < 180; deg += 7) {
+    const m = draw(W.empty(), 0, 0, ...aim(deg)), got = angleOf(m, last(m));
+    near(Math.cos((got - Math.round(deg / 15) * 15) * Math.PI / 180), 1, `${deg} gave ${got}`);
+  }
+});
+test('from a wall at an odd angle, square to it wins and 15 degree steps still work', () => {
+  const m = W.empty();
+  const [x, y] = aim(37);
+  m.nodes = { n1: { x: 0, y: 0 }, n2: { x, y } };
+  m.walls = [{ id: 'w1', a: 'n1', b: 'n2', side: 1 }];
+  const from = deg => { const [dx, dy] = aim(deg); const n = draw(m, x, y, x + dx, y + dy); return angleOf(n, last(n)); };
+  near(from(124), 127); near(from(77), 75); near(from(3), 0);
+});
+test('joining two existing ends keeps the true angle', () => {
+  let m = draw(W.empty(), 0, 0, 240, 0);
+  m = draw(m, 0, 0, 0, 180);
+  m = draw(m, 0, 180, 240, 0);
+  near(angleOf(m, last(m)), Math.atan2(-180, 240) * 180 / Math.PI);
+});
+test('an angled wall can stop level with an earlier corner', () => {
+  let m = draw(W.empty(), 0, 0, 0, 100, 1);
+  m = draw(m, 200, 0, 102, 97, 1); // 45 degrees, down to about the same height
+  near(ends(m, last(m))[1].y, 100);
+});
 test('a tiny stroke draws nothing', () => {
   assert.equal(W.stroke(W.empty(), W.startAt(W.empty(), { x: 0, y: 0 }, tol), { x: 1, y: 1 }, tol, 6), null);
 });
@@ -150,7 +177,8 @@ test('setting a partition length moves the wall it touches', () => {
 });
 test('a triangle still takes an exact length', () => {
   let m = draw(W.empty(), 0, 0, 240, 0);
-  m = draw(m, 240, 0, 120, 160); m = draw(m, 120 + 0, 160, 0, 0);
+  m = draw(m, 240, 0, 120, 208); m = draw(m, 120, 208, 0, 0);
+  assert.equal(Object.keys(m.nodes).length, 3);
   m = W.setLength(m, m.walls[0].id, 260);
   near(W.lengthOf(m, m.walls[0]), 260);
 });

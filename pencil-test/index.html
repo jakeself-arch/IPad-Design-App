@@ -67,6 +67,7 @@ const Walls = (() => {
   };
   const VERSION = 1, MIN_LENGTH = 3, MAX_LENGTH = 12000;
   const SQUARE_WITHIN = Math.sin(8 * Math.PI / 180);
+  const ANGLE_STEP = Math.PI / 12, HALF_STEP = Math.sin(ANGLE_STEP / 2); // 15 degrees
   const thickness = () => TYPE.layers.reduce((sum, l) => sum + l.t, 0);
   const T = thickness();
 
@@ -214,14 +215,20 @@ const Walls = (() => {
     const d = sub(p, a), rough = unit(d), guides = [];
     if (len(d) < MIN_LENGTH / 2) return null;
 
-    // Square up to the page, and to whatever the wall starts from.
+    // Square to the page or to whatever the wall starts from comes first, then 15 degree steps.
+    // The steps leave no gaps, so only a wall joining an existing end can sit at another angle.
     const bases = [{ x: 1, y: 0 }];
     if (host) bases.unshift(dirOf(m, host));
     if (start.node) bases.unshift(...wallsAt(m, start.node).map(w => dirOf(m, w)));
-    let dir = rough, squared = false, best = SQUARE_WITHIN;
-    for (const base of bases) for (const u of [base, right(base)]) {
+    let dir = rough, squared = false, best = HALF_STEP + 1e-9;
+    const consider = u => {
       const off = Math.abs(cross(rough, u));
       if (off < best - 1e-9) { best = off; squared = true; dir = dot(rough, u) > 0 ? u : { x: -u.x, y: -u.y }; }
+    };
+    for (const base of bases) { consider(base); consider(right(base)); }
+    if (!squared) {
+      const angle = Math.round(Math.atan2(rough.y, rough.x) / ANGLE_STEP) * ANGLE_STEP;
+      dir = { x: Math.cos(angle), y: Math.sin(angle) }; squared = true;
     }
 
     let b, bOn = null;
@@ -246,9 +253,15 @@ const Walls = (() => {
         const L = dot(d, dir);
         let snapped = Math.round(L / step) * step, gap = tol.align;
         if (squared) for (const [id, n] of Object.entries(m.nodes)) {
-          const at = dot(sub(n, a), dir);
-          if (id === start.node || at < MIN_LENGTH || Math.abs(at - L) >= gap) continue;
-          gap = Math.abs(at - L); snapped = at; guides[0] = { x: n.x, y: n.y };
+          if (id === start.node) continue;
+          // Stop square across from the corner, or directly above, below or beside it.
+          const v = sub(n, a), stops = [dot(v, dir)];
+          if (Math.abs(dir.x) > 0.2) stops.push(v.x / dir.x);
+          if (Math.abs(dir.y) > 0.2) stops.push(v.y / dir.y);
+          for (const at of stops) {
+            if (at < MIN_LENGTH || Math.abs(at - L) >= gap) continue;
+            gap = Math.abs(at - L); snapped = at; guides[0] = { x: n.x, y: n.y };
+          }
         }
         b = add(a, dir, snapped);
       }
@@ -482,9 +495,10 @@ const Walls = (() => {
     if (s.aKind === 'free' || s.aKind === 'sharp') line([s.a(0), s.a(T)], color, 2.2);
     if (s.bKind === 'free' || s.bKind === 'sharp') line([s.b(0), s.b(T)], color, 2.2);
   }
-  function wallLabel(m, w, color, showOutside) {
+  function wallLabel(m, w, color, showOutside, showAngle) {
     const a = toScreen(m.nodes[w.a]), b = toScreen(m.nodes[w.b]), n = Walls.inward(m, w);
-    const text = Walls.formatLength(Walls.lengthOf(m, w));
+    const steep = Math.atan2(Math.abs(b.y - a.y), Math.abs(b.x - a.x)) * 180 / Math.PI, degrees = Math.round(steep * 10) / 10;
+    const text = Walls.formatLength(Walls.lengthOf(m, w)) + (showAngle && degrees > 0 && degrees < 90 ? `   ${degrees}°` : '');
     ctx.font = '600 15px Barlow, Bahnschrift, sans-serif';
     const wide = ctx.measureText(text).width;
     if (gap(a, b) < wide + 12 && !showOutside) return;
@@ -572,7 +586,7 @@ const Walls = (() => {
     for (const w of m.walls) {
       const isSelected = w.id === selected, isNew = w.id === newest;
       if (isSelected) wallEdges(m, w, COLOR.selected);
-      wallLabel(m, w, isSelected ? COLOR.selected : pointed === w.id ? COLOR.hover : COLOR.ink, isSelected || isNew);
+      wallLabel(m, w, isSelected ? COLOR.selected : pointed === w.id ? COLOR.hover : COLOR.ink, isSelected || isNew, isNew);
     }
     if (s) snapMarks(s.guides, s.b, [s.aNode || s.aOn ? s.a : null, s.bNode || s.bOn ? s.b : null].filter(Boolean));
     if (pen && pen.moved) paintInk();
