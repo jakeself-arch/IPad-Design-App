@@ -3,34 +3,67 @@
 <head>
 <meta charset="utf-8">
 <title>Pencil wall test</title>
-<meta name="claude:search" content="A drawing test page for iPad and Apple Pencil. Strokes become straight walls with real thickness, layers, snapped corners and exact lengths in feet and inches. One finger pans, two fingers zoom, and a two-finger tap undoes. A plain white dotted page with one Clear button, like a very small floor plan sketcher.">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="claude:search" content="A drawing test page for iPad and Apple Pencil. Strokes become straight walls with real thickness, layers, snapped corners and exact lengths in feet and inches. One finger pans, two fingers zoom, and a two-finger tap undoes. A plain white dotted page with one round-ended Clear button, like a very small floor plan sketcher.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
-:root { color-scheme: light; --black: #141414; --white: #fff; --magenta: #EC008C; --cyan: #00AEEF; --yellow: #FFF200; --grey: #6b6b6b; }
+/* Controls follow Apple's Human Interface Guidelines: 44 point targets, capsule buttons, one
+   prominent button, and translucent controls floating over the drawing. Colors are the project's own. */
+:root { color-scheme: light; --black: #141414; --white: #fff; --magenta: #EC008C; --cyan: #00AEEF; --yellow: #FFF200; --grey: #5f5f5f;
+  --quiet-fill: rgb(20 20 20 / .08); --bar-glass: rgb(255 255 255 / .7); --panel-glass: rgb(255 255 255 / .88);
+  --edge: max(16px, env(safe-area-inset-right)); --top: max(16px, env(safe-area-inset-top));
+  --font: Barlow, Bahnschrift, system-ui, sans-serif; }
+html { font-size: 17px; }
+/* On iPad, follow the text size chosen in Settings. */
+@supports (-webkit-touch-callout: none) { html { font: -apple-system-body; } }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--white); }
-body { position: fixed; inset: 0; color: var(--black); font: 500 17px/1.4 Barlow, Bahnschrift, sans-serif;
+body { position: fixed; inset: 0; color: var(--black); font: 500 1rem/1.35 var(--font);
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
-button { min-width: 44px; min-height: 44px; padding: 0 16px; border: 1px solid var(--black); border-radius: 0;
-  background: var(--white); color: var(--black); font: 600 17px Barlow, Bahnschrift, sans-serif; touch-action: manipulation; }
-button:active { background: var(--cyan); }
-@media (hover: hover) { button:hover { border-color: var(--cyan); box-shadow: inset 0 0 0 1px var(--cyan); } }
-:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-#clear { position: absolute; top: 16px; right: 16px; }
-#hints { position: absolute; left: 0; right: 0; bottom: 48px; padding: 0 24px; text-align: center; pointer-events: none; }
+
+button { min-width: 44px; min-height: 44px; padding: 8px 20px; border: 0; border-radius: 999px; background: var(--quiet-fill);
+  color: var(--black); font: 600 1rem/1.2 var(--font); touch-action: manipulation; cursor: pointer; transition: transform .15s, background-color .15s, opacity .15s; }
+@media (hover: hover) { button:enabled:hover { box-shadow: inset 0 0 0 2px var(--cyan); } }
+button:enabled:active { background: var(--cyan); color: var(--black); transform: scale(.96); }
+button:disabled { color: rgb(20 20 20 / .35); cursor: default; }
+:focus-visible { outline: 3px solid var(--black); outline-offset: 2px; }
+.glass { background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
+  box-shadow: 0 0 0 .5px rgb(20 20 20 / .18), 0 8px 28px rgb(20 20 20 / .14); }
+
+#clear { --glass: var(--bar-glass); position: absolute; top: var(--top); right: var(--edge); }
+#clear:enabled:not(:active) { background: var(--glass); }
+
+#hints { position: absolute; left: 0; right: 0; bottom: max(48px, env(safe-area-inset-bottom)); padding: 0 24px; text-align: center; pointer-events: none; }
 #hints p { margin: 4px 0; color: var(--grey); }
-#hints p:first-child { font-size: 26px; font-weight: 600; color: var(--black); }
+#hints p:first-child { font-size: 1.65rem; font-weight: 600; color: var(--black); }
 #hints .computer { display: none; }
 @media (pointer: fine) { #hints .computer { display: block; } }
-#editor { position: absolute; width: 316px; padding: 12px; background: var(--white); border: 1px solid var(--black); }
-#editor .row { display: flex; gap: 8px; }
-#length { flex: 1; min-width: 0; height: 48px; padding: 0 10px; border: 1px solid var(--black); border-radius: 0; background: var(--white);
-  color: var(--black); font: 600 22px Barlow, Bahnschrift, sans-serif; -webkit-user-select: text; user-select: text; }
-#editor button[type=submit] { min-height: 48px; background: var(--black); color: var(--white); }
-#reading { min-height: 24px; margin: 6px 0; color: var(--grey); }
-#flip { width: 100%; }
+
+/* The panel's 32 point corners share a center with the 22 point ends of the buttons 10 points inside it. */
+#editor { --glass: var(--panel-glass); position: absolute; width: min(19rem, 100% - 24px); padding: 10px; border-radius: 32px;
+  animation: appear .16s ease-out; }
+@keyframes appear { from { opacity: 0; transform: scale(.94); } }
+#arrow { position: absolute; width: 24px; height: 11px; margin: -11px -12px; fill: var(--panel-glass); stroke: rgb(20 20 20 / .25); }
+#editor[data-side=above] #arrow { margin-top: 0; rotate: 180deg; }
+#editor[data-side=right] #arrow { margin: -5.5px -17.5px; rotate: -90deg; }
+#editor[data-side=left] #arrow { margin: -5.5px -6.5px; rotate: 90deg; }
+#editor .head { display: flex; justify-content: space-between; gap: 12px; padding: 4px 12px 8px; }
+#editor label { font-weight: 600; }
+#reading { color: var(--grey); text-align: right; }
+#editor .field { position: relative; }
+#length { display: block; width: 100%; min-height: 52px; padding: 4px 48px 4px 16px; border: 0; border-radius: 22px; background: var(--quiet-fill);
+  color: var(--black); font: 600 1.3rem var(--font); -webkit-user-select: text; user-select: text; }
+#length:focus { outline: 2px solid var(--black); outline-offset: -2px; }
+#erase { position: absolute; right: 2px; top: 50%; margin-top: -22px; padding: 0; background: none; display: grid; place-items: center; }
+#erase svg { width: 20px; height: 20px; fill: var(--grey); }
+#editor .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+#editor .actions button { padding: 8px; }
+#set:not(:active) { background: var(--black); color: var(--white); }
 [hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) { *, #editor { transition: none; animation: none; } button:enabled:active { transform: none; } }
+@media (prefers-reduced-transparency: reduce) { :root { --bar-glass: #fff; --panel-glass: #fff; } }
+@media (prefers-contrast: more) { :root { --bar-glass: #fff; --panel-glass: #fff; --grey: #333; } .glass { box-shadow: 0 0 0 1.5px var(--black); } }
 </style>
 </head>
 <body>
@@ -41,14 +74,18 @@ button:active { background: var(--cyan); }
   <p>Tap a wall to set its length or flip its outside face.</p>
   <p class="computer">With a mouse: drag to draw, right-drag to pan, scroll to zoom, Ctrl Z to undo.</p>
 </div>
-<button id="clear" type="button">Clear</button>
-<form id="editor" hidden autocomplete="off">
-  <div class="row">
-    <input id="length" aria-label="Wall length in feet and inches" inputmode="numeric" autocorrect="off" autocapitalize="off" spellcheck="false">
-    <button type="submit">Set</button>
+<button id="clear" class="glass" type="button">Clear</button>
+<form id="editor" class="glass" hidden autocomplete="off">
+  <svg id="arrow" viewBox="0 0 24 11" aria-hidden="true"><path d="M0 11 10.5 1.3q1.5-1.3 3 0L24 11"/></svg>
+  <div class="head"><label for="length">Length</label><span id="reading" aria-live="polite"></span></div>
+  <div class="field">
+    <input id="length" inputmode="numeric" enterkeyhint="done" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="12' 6">
+    <button id="erase" type="button" aria-label="Erase length"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill-rule="evenodd" d="M10 0a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM6.8 5.4 10 8.6l3.2-3.2 1.4 1.4L11.4 10l3.2 3.2-1.4 1.4L10 11.4l-3.2 3.2-1.4-1.4L8.6 10 5.4 6.8Z"/></svg></button>
   </div>
-  <div id="reading" aria-live="polite"></div>
-  <button id="flip" type="button">Flip outside face</button>
+  <div class="actions">
+    <button id="flip" type="button">Flip Outside</button>
+    <button id="set" type="submit">Set Length</button>
+  </div>
 </form>
 
 <script id="wall-logic">
@@ -394,6 +431,7 @@ const Walls = (() => {
   let selected = null;  // wall id
   let labels = [];      // where each length was drawn, for tapping
   let width = 0, height = 0, queued = false;
+  let textScale = 1;    // follows the text size chosen in Settings
 
   const toPage = p => ({ x: (p.x - view.x) / view.k, y: (p.y - view.y) / view.k });
   const toScreen = p => ({ x: p.x * view.k + view.x, y: p.y * view.k + view.y });
@@ -425,8 +463,8 @@ const Walls = (() => {
     save(); redraw();
   }
   function undo() {
+    closeEditor(false);
     if (!history.length) return;
-    closeEditor();
     drawing = history.pop();
     save(); redraw();
   }
@@ -495,11 +533,11 @@ const Walls = (() => {
     if (s.aKind === 'free' || s.aKind === 'sharp') line([s.a(0), s.a(T)], color, 2.2);
     if (s.bKind === 'free' || s.bKind === 'sharp') line([s.b(0), s.b(T)], color, 2.2);
   }
-  function wallLabel(m, w, color, showOutside, showAngle) {
+  function wallLabel(m, w, color, { showOutside, showAngle, pointedAt }) {
     const a = toScreen(m.nodes[w.a]), b = toScreen(m.nodes[w.b]), n = Walls.inward(m, w);
     const steep = Math.atan2(Math.abs(b.y - a.y), Math.abs(b.x - a.x)) * 180 / Math.PI, degrees = Math.round(steep * 10) / 10;
     const text = Walls.formatLength(Walls.lengthOf(m, w)) + (showAngle && degrees > 0 && degrees < 90 ? `   ${degrees}°` : '');
-    ctx.font = '600 15px Barlow, Bahnschrift, sans-serif';
+    ctx.font = `600 ${15 * textScale}px Barlow, Bahnschrift, sans-serif`;
     const wide = ctx.measureText(text).width;
     if (gap(a, b) < wide + 12 && !showOutside) return;
     // Sit in the middle of the longest stretch that no other wall butts into.
@@ -516,6 +554,13 @@ const Walls = (() => {
     const write = (words, px, py, ink) => {
       ctx.save();
       ctx.translate(px, py); ctx.rotate(angle);
+      if (pointedAt && words === text) {
+        const half = wide / 2 + 9;
+        ctx.beginPath(); ctx.roundRect(-half, -13 * textScale, half * 2, 26 * textScale, 13 * textScale); ctx.fillStyle = COLOR.hover; ctx.fill();
+        ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(words, 0, 0);
+        ctx.restore();
+        return;
+      }
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
       ctx.strokeStyle = COLOR.paper; ctx.lineWidth = 5; ctx.strokeText(words, 0, 0);
       ctx.fillStyle = ink; ctx.fillText(words, 0, 0);
@@ -523,10 +568,10 @@ const Walls = (() => {
     };
     write(text, x, y, color);
     if (showOutside) {
-      ctx.font = '500 13px Barlow, Bahnschrift, sans-serif';
+      ctx.font = `600 ${13 * textScale}px Barlow, Bahnschrift, sans-serif`;
       write('outside', x - n.x * 17, y - n.y * 17, color);
     }
-    labels.push({ wall: w.id, x, y, angle, half: Math.max(wide / 2 + 6, 22) });
+    labels.push({ wall: w.id, x, y, n, angle, half: Math.max(wide / 2 + 6, 22) });
   }
   function snapMarks(guides, to, points) {
     for (const g of guides) line([g, to], COLOR.hover, 1.5, [2, 5]);
@@ -586,12 +631,14 @@ const Walls = (() => {
     for (const w of m.walls) {
       const isSelected = w.id === selected, isNew = w.id === newest;
       if (isSelected) wallEdges(m, w, COLOR.selected);
-      wallLabel(m, w, isSelected ? COLOR.selected : pointed === w.id ? COLOR.hover : COLOR.ink, isSelected || isNew, isNew);
+      wallLabel(m, w, isSelected ? COLOR.selected : COLOR.ink,
+        { showOutside: isSelected || isNew, showAngle: isNew, pointedAt: pointed === w.id && !isSelected });
     }
     if (s) snapMarks(s.guides, s.b, [s.aNode || s.aOn ? s.a : null, s.bNode || s.bOn ? s.b : null].filter(Boolean));
     if (pen && pen.moved) paintInk();
     else if (hoverAt && !pen && !pointed && editor.hidden) paintHover();
     $('hints').hidden = drawing.walls.length > 0 || !!pen;
+    $('clear').disabled = !drawing.walls.length;
   }
   function paintInk() {
     const pts = [...pen.ink, ...pen.ahead];
@@ -607,9 +654,9 @@ const Walls = (() => {
 
   function penDown(e) {
     dropTouches();
-    pen = { id: e.pointerId, from: spot(e), at: spot(e), ink: [spot(e)], ahead: [], moved: false,
-      wasEditing: !editor.hidden, start: Walls.startAt(drawing, toPage(spot(e)), reach(), step()) };
     closeEditor();
+    pen = { id: e.pointerId, from: spot(e), at: spot(e), ink: [spot(e)], ahead: [], moved: false,
+      start: Walls.startAt(drawing, toPage(spot(e)), reach(), step()) };
     hoverAt = null;
     redraw();
   }
@@ -623,11 +670,11 @@ const Walls = (() => {
   }
   function penUp(e) {
     pen.at = spot(e);
-    const { moved, at, wasEditing } = pen, made = moved ? strokeNow() : null;
+    const { moved, at } = pen, made = moved ? strokeNow() : null;
     pen = null;
     penLifted = performance.now();
     if (made) commit(Walls.addWall(drawing, made));
-    else if (!moved && !tapAt(at) && wasEditing) closeEditor();
+    else if (!moved) tapAt(at);
     redraw();
   }
   function penCancel() { pen = null; hoverAt = null; penLifted = performance.now(); redraw(); }
@@ -689,8 +736,10 @@ const Walls = (() => {
   // ---- Setting a length ----
   function labelAt(p) {
     for (const l of labels) {
-      const dx = p.x - l.x, dy = p.y - l.y, c = Math.cos(l.angle), s = Math.sin(l.angle);
-      if (Math.abs(dx * c + dy * s) <= l.half && Math.abs(dy * c - dx * s) <= 16) return l.wall;
+      const dx = p.x - l.x, dy = p.y - l.y, along = dx * Math.cos(l.angle) + dy * Math.sin(l.angle);
+      const outward = -(dx * l.n.x + dy * l.n.y);
+      // A 44 point target that reaches away from the wall, so the wall itself stays easy to tap.
+      if (Math.abs(along) <= l.half && outward >= -14 && outward <= 30) return l.wall;
     }
     return null;
   }
@@ -700,39 +749,86 @@ const Walls = (() => {
     openEditor(wall, p, !!onLabel);
     return true;
   }
+  let editorAt = null; // the tapped spot, in page inches
+  // Sit beside the wall with the arrow on it, on the inside first so the length stays in view.
+  function placeEditor() {
+    const wall = Walls.wallById(drawing, selected), n = Walls.inward(drawing, wall), a = drawing.nodes[wall.a];
+    const w = editor.offsetWidth, h = editor.offsetHeight, edge = 12, arrow = $('arrow').style;
+    // On the iPad, stay in the top part of the screen, clear of the keyboard.
+    const bottom = matchMedia('(pointer: coarse)').matches ? Math.max(h + edge, height * 0.5) : height - edge;
+    const depth = (editorAt.x - a.x) * n.x + (editorAt.y - a.y) * n.y;
+    const upright = Math.abs(n.x) > Math.abs(n.y); // the wall runs up the page, so sit to its left or right
+    const spotOn = inside => {
+      const s = inside ? 1 : -1, off = (inside ? T : 0) - depth, face = toScreen({ x: editorAt.x + n.x * off, y: editorAt.y + n.y * off });
+      const space = inside ? 16 : 52; // the length sits outside
+      const p = { x: face.x + n.x * s * space, y: face.y + n.y * s * space };
+      // Lean away from a slanted wall.
+      const lean = (v, size) => (Math.abs(v) < 0.1 ? size / 2 : v > 0 ? 36 : size - 36);
+      const left = upright ? (n.x * s > 0 ? p.x : p.x - w) : p.x - lean(n.x * s, w);
+      const top = upright ? p.y - lean(n.y * s, h) : (n.y * s > 0 ? p.y : p.y - h);
+      const side = upright ? (n.x * s > 0 ? 'right' : 'left') : (n.y * s > 0 ? 'below' : 'above');
+      const x = Math.max(edge, Math.min(width - w - edge, left)), y = Math.max(edge, Math.min(bottom - h, top));
+      return { p, side, x, y, clear: upright ? x === left : y === top };
+    };
+    const A = toScreen(a), B = toScreen(drawing.nodes[wall.b]), thick = T * view.k;
+    const covers = at => {
+      for (let i = 0; i <= 60; i++) {
+        const x = A.x + (B.x - A.x) * i / 60, y = A.y + (B.y - A.y) * i / 60;
+        for (const t of [0, thick]) {
+          const px = x + n.x * t, py = y + n.y * t;
+          if (px > at.x - 6 && px < at.x + w + 6 && py > at.y - 6 && py < at.y + h + 6) return true;
+        }
+      }
+      return false;
+    };
+    const inside = spotOn(true), outside = spotOn(false), far = width - w - edge, low = bottom - h, under = 76; // under the Clear button
+    // With no room beside the wall, use the nearest free corner, without the arrow.
+    const corners = [[edge, edge], [far, Math.min(under, low)], [edge, low], [far, low]]
+      .map(([x, y]) => ({ ...inside, x: Math.max(edge, x), y: Math.max(edge, y), clear: false }))
+      .sort((c, d) => gap({ x: c.x + w / 2, y: c.y + h / 2 }, inside.p) - gap({ x: d.x + w / 2, y: d.y + h / 2 }, inside.p));
+    const best = [inside, outside].find(c => c.clear && !covers(c)) || [inside, outside, ...corners].find(c => !covers(c)) || inside;
+    editor.style.left = `${best.x}px`; editor.style.top = `${best.y}px`;
+    editor.dataset.side = best.side;
+    const along = upright ? best.p.y - best.y : best.p.x - best.x, size = upright ? h : w;
+    $('arrow').toggleAttribute('hidden', !best.clear || along < 32 || along > size - 32);
+    arrow.left = upright ? (best.side === 'right' ? '0' : '100%') : `${along}px`;
+    arrow.top = upright ? `${along}px` : (best.side === 'below' ? '0' : '100%');
+    editor.style.transformOrigin = `${arrow.left} ${arrow.top}`;
+  }
   function openEditor(id, p, typeNow) {
     selected = id;
-    const inches = Walls.lengthOf(drawing, Walls.wallById(drawing, id));
-    field.value = Walls.formatLength(inches);
+    editorAt = toPage(p);
+    field.value = Walls.formatLength(Walls.lengthOf(drawing, Walls.wallById(drawing, id)));
+    readField();
     reading.textContent = 'Feet and inches';
     editor.hidden = false;
-    // Stay in the top half on the iPad, clear of the keyboard.
-    const box = editor.getBoundingClientRect(), low = matchMedia('(pointer: coarse)').matches ? height * 0.45 : height - 12;
-    const y = p.y + 40 + box.height > low ? p.y - 44 - box.height : p.y + 40;
-    editor.style.left = `${Math.max(12, Math.min(width - box.width - 12, p.x - box.width / 2))}px`;
-    editor.style.top = `${Math.max(12, Math.min(low - box.height, y))}px`;
+    placeEditor();
     if (typeNow) { field.focus({ preventScroll: true }); field.select(); }
     redraw();
   }
-  function closeEditor() {
+  // Tapping away keeps a length you typed. Escape and undo leave the wall as it was.
+  function closeEditor(keep = true) {
     if (editor.hidden) return;
+    const id = selected, inches = keep && Walls.parseLength(field.value);
     editor.hidden = true; selected = null; field.blur(); scrollTo(0, 0); redraw();
+    // Leaving the shown text alone must not round the wall.
+    if (inches && field.value !== Walls.formatLength(Walls.lengthOf(drawing, Walls.wallById(drawing, id)))) commit(Walls.setLength(drawing, id, inches));
   }
-  field.addEventListener('input', () => {
+  function readField() {
     const inches = Walls.parseLength(field.value);
     reading.textContent = inches ? `= ${Walls.formatLength(inches)}` : 'Feet and inches';
-  });
+    $('erase').hidden = !field.value;
+  }
+  field.addEventListener('input', readField);
+  $('erase').addEventListener('click', () => { field.value = ''; readField(); field.focus({ preventScroll: true }); });
   editor.addEventListener('submit', e => {
     e.preventDefault();
-    const wall = Walls.wallById(drawing, selected), inches = Walls.parseLength(field.value);
-    if (!inches) { reading.textContent = `Try it like 12' 6 or 12' 6 1/2"`; field.focus(); return; }
-    // Leaving the shown text alone must not round the wall.
-    if (field.value !== Walls.formatLength(Walls.lengthOf(drawing, wall))) commit(Walls.setLength(drawing, wall.id, inches));
+    if (!Walls.parseLength(field.value)) { reading.textContent = `Try 12' 6 or 12' 6 1/2"`; field.focus(); return; }
     closeEditor();
   });
-  $('flip').addEventListener('click', () => commit(Walls.flip(drawing, selected)));
+  $('flip').addEventListener('click', () => { commit(Walls.flip(drawing, selected)); placeEditor(); });
   $('clear').addEventListener('click', () => {
-    closeEditor();
+    closeEditor(false);
     if (drawing.walls.length) commit(Walls.empty());
   });
 
@@ -773,12 +869,14 @@ const Walls = (() => {
   for (const type of ['touchstart', 'touchmove', 'touchend']) canvas.addEventListener(type, e => e.preventDefault(), { passive: false });
   for (const type of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(type, e => e.preventDefault(), { passive: false });
   addEventListener('keydown', e => {
-    if (e.key === 'Escape') closeEditor();
+    if (e.key === 'Escape') closeEditor(false);
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && e.target !== field) { e.preventDefault(); if (!pen) undo(); }
   });
 
   function fit() {
     width = canvas.clientWidth; height = canvas.clientHeight;
+    textScale = parseFloat(getComputedStyle(document.documentElement).fontSize) / 17 || 1;
+    if (!editor.hidden) placeEditor();
     const ratio = devicePixelRatio || 1;
     canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
     paint();

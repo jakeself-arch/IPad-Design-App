@@ -18,3 +18,5 @@ The wall and snap logic sits in its own `<script id="wall-logic">` block and nev
 Tests, from the top of the repository. The browser tests need Playwright and run in Chromium, not Safari.
 
     node --test pencil-test/test/*.test.js
+
+Controls follow Apple's [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/layout), in the project's own colors: 44 point targets, capsule buttons, one prominent button, and a length panel that points at its wall and saves when you tap away.

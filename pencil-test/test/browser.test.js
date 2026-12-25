@@ -159,3 +159,75 @@ test('a stroke that stops a little short of a wall still reaches it', async () =
   const { drawing } = await saved();
   assert.equal(drawing.nodes[drawing.walls[1].b].on?.wall, 'w1');
 });
+
+// Apple's Human Interface Guidelines: 44 point targets, popovers that save, point and stay clear.
+const box = id => page.evaluate(async id => { await Promise.all(document.getAnimations().map(a => a.finished)); const { left, top, right, bottom, width, height } = document.querySelector(id).getBoundingClientRect(); return { left, top, right, bottom, width, height }; }, id);
+test('every control is at least 44 points each way', async () => {
+  await pen(300, 300, 900, 300); await penTap(600, 305);
+  for (const id of ['#clear', '#length', '#erase', '#set', '#flip']) {
+    const b = await box(id);
+    assert.ok(b.width >= 44 && b.height >= 44, `${id} is ${b.width} x ${b.height}`);
+  }
+});
+test('tapping away saves the length you typed, as one undo step', async () => {
+  await pen(300, 300, 900, 300); await penTap(600, 282);
+  await page.fill('#length', '18'); await penTap(1200, 900);
+  assert.equal(await page.isVisible('#editor'), false); assert.equal(await width(0), 216);
+  await twoFingerTap(); assert.equal(await width(0), 240);
+});
+test('tapping away from a length it cannot read leaves the wall alone', async () => {
+  await pen(300, 300, 900, 300); await penTap(600, 282);
+  await page.fill('#length', 'long'); await penTap(1200, 900);
+  assert.equal(await page.isVisible('#editor'), false); assert.equal(await width(0), 240);
+});
+test('Escape closes without saving', async () => {
+  await pen(300, 300, 900, 300); await penTap(600, 282);
+  await page.fill('#length', '18'); await page.keyboard.press('Escape');
+  assert.equal(await page.isVisible('#editor'), false); assert.equal(await width(0), 240);
+});
+test('a two-finger tap while typing discards the text and undoes the last step', async () => {
+  await pen(300, 300, 900, 300); await penTap(600, 282);
+  await page.fill('#length', '18'); await twoFingerTap();
+  assert.equal(await walls(), 0);
+});
+test('the erase button empties the field and keeps it ready for typing', async () => {
+  await pen(300, 300, 900, 300); await penTap(600, 305);
+  await page.click('#erase');
+  assert.equal(await page.inputValue('#length'), '');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'length');
+  assert.equal(await page.isVisible('#erase'), false);
+});
+test('the length panel sits beside the wall and never on it', async () => {
+  await pen(300, 100, 900, 100); await penTap(600, 105);
+  const below = await box('#editor');
+  assert.ok(below.top > 119, `top ${below.top}`);
+  await page.keyboard.press('Escape');
+  await pen(900, 100, 900, 500); await penTap(895, 300);
+  const beside = await box('#editor');
+  assert.ok(beside.right < 881 || beside.left > 900, `${beside.left} to ${beside.right}`);
+});
+test('the length panel stays on screen in a narrow window', async () => {
+  await page.setViewportSize({ width: 375, height: 700 }); await frame();
+  await pen(40, 300, 330, 300); await penTap(300, 305);
+  const b = await box('#editor');
+  assert.ok(b.left >= 0 && b.right <= 375 && b.top >= 0 && b.bottom <= 700);
+});
+test('Clear is off while the page is empty', async () => {
+  assert.equal(await page.isDisabled('#clear'), true);
+  await pen(300, 300, 900, 300); await frame();
+  assert.equal(await page.isDisabled('#clear'), false);
+});
+test('the length panel stays off a slanted wall when space is tight', async () => {
+  await page.setViewportSize({ width: 1000, height: 400 }); await frame();
+  await pen(200, 380, 560, 172); await penTap(380, 283);
+  const b = await box('#editor');
+  const covered = await page.evaluate(b => {
+    const { drawing, view } = JSON.parse(localStorage.getItem('pencil-wall-test')), w = drawing.walls[0];
+    const s = Walls.shape(drawing, w), mid = Walls.thickness() / 2, p = s.a(mid), q = s.b(mid);
+    return [...Array(101).keys()].some(i => {
+      const x = (p.x + (q.x - p.x) * i / 100) * view.k + view.x, y = (p.y + (q.y - p.y) * i / 100) * view.k + view.y;
+      return x > b.left && x < b.right && y > b.top && y < b.bottom;
+    });
+  }, b);
+  assert.equal(covered, false, JSON.stringify(b));
+});
